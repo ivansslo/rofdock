@@ -3,7 +3,7 @@ name: Build Nuxdocker APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ master ]
     tags:
       - 'v*'
       - '*.*.*'
@@ -14,7 +14,7 @@ permissions:
 env:
   APP_NAME: Nuxdocker
   APP_ID: com.ivansslo.nuxdocker
-  DEFAULT_VERSION_NAME: '4.1.1'
+  DEFAULT_VERSION_NAME: '4.2.0'
   DEFAULT_VERSION_CODE: '40100'
 
 jobs:
