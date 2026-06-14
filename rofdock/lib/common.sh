@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-APP_NAME="Nuxdocker"
-VERSION="4.1.0"
-INSTALL_DIR="$HOME/.nuxdocker"
+APP_NAME="Rofdock"
+VERSION="5.0.0"
+INSTALL_DIR="${ROFDOCK_INSTALL_DIR:-$HOME/.rofdock}"
 SUPPORTED_MODEL="CPH1823"
-REPO_URL="https://github.com/ivansslo/nuxdocker.git"
-RAW_INSTALL_URL="https://raw.githubusercontent.com/ivansslo/nuxdocker/main/install-nuxdocker.sh"
+REPO_URL="${ROFDOCK_REPO_URL:-https://github.com/ivansslo/rofdock.git}"
+RAW_INSTALL_URL="${ROFDOCK_RAW_INSTALL_URL:-https://raw.githubusercontent.com/ivansslo/rofdock/main/install-rofdock.sh}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -25,14 +25,13 @@ get_device_summary() {
 }
 
 is_supported_device() {
-    if [ "${NUXDOCKER_SKIP_DEVICE_CHECK:-0}" = "1" ]; then
+    if [ "${ROFDOCK_SKIP_DEVICE_CHECK:-0}" = "1" ]; then
         return 0
     fi
-
     local fingerprint
     fingerprint="$(getprop ro.product.model 2>/dev/null || true) $(getprop ro.product.device 2>/dev/null || true) $(getprop ro.build.product 2>/dev/null || true)"
     case "$fingerprint" in
-        *CPH1823*) return 0 ;;
+        *"$SUPPORTED_MODEL"*) return 0 ;;
         *) return 1 ;;
     esac
 }
@@ -41,14 +40,13 @@ require_supported_device() {
     if is_supported_device; then
         return 0
     fi
-
     clear
     echo -e "${RED}${BOLD}[x] Device tidak didukung.${RESET}"
-    echo -e "${YELLOW}Nuxdocker dikunci hanya untuk Oppo F9 CPH1823.${RESET}"
+    echo -e "${YELLOW}${APP_NAME} dikunci untuk Oppo F9 ${SUPPORTED_MODEL}.${RESET}"
     echo -e "${DIM}$(get_device_summary)${RESET}"
     echo ""
-    echo "Jika Anda sedang testing di device lain, gunakan override sementara:"
-    echo "  export NUXDOCKER_SKIP_DEVICE_CHECK=1"
+    echo "Override khusus testing:"
+    echo "  export ROFDOCK_SKIP_DEVICE_CHECK=1"
     exit 1
 }
 
@@ -60,12 +58,11 @@ print_header() {
     else
         count="0"
     fi
-
     clear
     echo -e "${CYAN}${BOLD}"
     echo "╔══════════════════════════════════════════════════════════╗"
-    echo "║                    Nuxdocker v4.1.0                    ║"
-    echo "║     Oppo F9 CPH1823 • SSH • VNC • Tailscale Ready      ║"
+    printf "║%27s %-27s║\n" "$APP_NAME" "v$VERSION"
+    echo "║      Oppo F9 CPH1823 • CLI • SSH • Tailscale Ready     ║"
     echo "╚══════════════════════════════════════════════════════════╝"
     echo -e "${RESET}"
     echo -e " Device     : ${BOLD}${model}${RESET}"
@@ -98,7 +95,6 @@ ensure_udocker() {
     if command -v udocker >/dev/null 2>&1; then
         return 0
     fi
-
     if [ -x "$INSTALL_DIR/install-udocker.sh" ]; then
         bash "$INSTALL_DIR/install-udocker.sh"
     else
@@ -108,8 +104,7 @@ ensure_udocker() {
 }
 
 container_exists() {
-    udocker inspect "$1" >/dev/null 2>&1 || \
-    udocker ps 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$1"
+    udocker inspect "$1" >/dev/null 2>&1 || udocker ps 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$1"
 }
 
 ensure_container() {
@@ -118,14 +113,8 @@ ensure_container() {
     if container_exists "$name"; then
         return 0
     fi
-
     echo -e "${YELLOW}[*] Pulling image ${image}...${RESET}"
     udocker pull "$image"
     echo -e "${YELLOW}[*] Creating container ${name}...${RESET}"
     udocker create --name="$name" "$image"
-}
-
-open_shell_hint() {
-    local shell_path="$1"
-    echo -e "${DIM}Masuk ulang ke container:${RESET} udocker run <nama-container> ${shell_path}"
 }

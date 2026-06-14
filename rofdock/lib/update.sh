@@ -7,7 +7,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 require_supported_device
 print_header
 
-echo -e "${YELLOW}[*] Update Nuxdocker akan menjalankan installer terbaru dari repo.${RESET}"
+echo -e "${YELLOW}[*] Update Rofdock akan menjalankan installer terbaru dari repo.${RESET}"
+echo "Source: $RAW_INSTALL_URL"
 read -r -p "Lanjutkan? [Y/n]: " ans
 ans="${ans:-Y}"
 case "$ans" in

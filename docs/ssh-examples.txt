@@ -1,35 +1,26 @@
-Nuxdocker SSH examples
-======================
+Rofdock SSH examples
+====================
 
-1) SSH dari Termux ke container lokal
--------------------------------------
-Alpine      : ssh root@127.0.0.1 -p 2221
-Ubuntu      : ssh root@127.0.0.1 -p 2223
-NetHunter   : ssh root@127.0.0.1 -p 2224
+Container lokal di Android/Termux:
+
+Ubuntu 22.04      : ssh root@127.0.0.1 -p 2223
+NetHunter/Kali    : ssh root@127.0.0.1 -p 2224
 
 Password default:
-- Alpine   = alpine
-- Ubuntu   = ubuntu
-- NetHunter= kali
 
-2) SSH ke host Termux dari laptop / HP lain
---------------------------------------------
-Jalankan dulu menu: Setup SSH host Termux
-Contoh:
-  ssh <username-termux>@<ip-android> -p 8022
+Ubuntu            : ubuntu
+NetHunter/Kali    : kali
 
-3) SSH ke host Termux lewat Tailscale
--------------------------------------
-Jalankan dulu menu: Tailscale host Termux
-Contoh:
-  ssh <username-termux>@<tailscale-ip> -p 8022
+Host Termux:
 
-4) Cek Tailscale di dalam container
------------------------------------
-  tailscale status
-  tailscale up --ssh --accept-routes
+1. Buka menu Rofdock.
+2. Pilih "Setup SSH host Termux".
+3. Cek IP Android: ifconfig wlan0 atau ip addr.
+4. Koneksi dari device lain:
 
-5) Docker (hanya di Ubuntu & NetHunter)
----------------------------------------
-  docker --version
-  docker run hello-world
+ssh <username-termux>@<ip-android> -p 8022
+
+Tailscale:
+
+- Host Termux: pilih menu "Tailscale host Termux", lalu jalankan tailscale up.
+- Container: setelah container jalan, eksekusi tailscale up --ssh --accept-routes di shell container.
