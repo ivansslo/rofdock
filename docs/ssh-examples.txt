@@ -1,0 +1,35 @@
+Nuxdocker SSH examples
+======================
+
+1) SSH dari Termux ke container lokal
+-------------------------------------
+Alpine      : ssh root@127.0.0.1 -p 2221
+Ubuntu      : ssh root@127.0.0.1 -p 2223
+NetHunter   : ssh root@127.0.0.1 -p 2224
+
+Password default:
+- Alpine   = alpine
+- Ubuntu   = ubuntu
+- NetHunter= kali
+
+2) SSH ke host Termux dari laptop / HP lain
+--------------------------------------------
+Jalankan dulu menu: Setup SSH host Termux
+Contoh:
+  ssh <username-termux>@<ip-android> -p 8022
+
+3) SSH ke host Termux lewat Tailscale
+-------------------------------------
+Jalankan dulu menu: Tailscale host Termux
+Contoh:
+  ssh <username-termux>@<tailscale-ip> -p 8022
+
+4) Cek Tailscale di dalam container
+-----------------------------------
+  tailscale status
+  tailscale up --ssh --accept-routes
+
+5) Docker (hanya di Ubuntu & NetHunter)
+---------------------------------------
+  docker --version
+  docker run hello-world

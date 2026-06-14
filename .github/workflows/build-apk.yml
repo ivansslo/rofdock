@@ -1,0 +1,723 @@
+name: Build Nuxdocker APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'v*'
+      - '*.*.*'
+
+permissions:
+  contents: write
+
+env:
+  APP_NAME: Nuxdocker
+  APP_ID: com.ivansslo.nuxdocker
+  DEFAULT_VERSION_NAME: '4.1.1'
+  DEFAULT_VERSION_CODE: '40100'
+
+jobs:
+  build-apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Resolve version metadata
+        id: versioning
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_NAME="${DEFAULT_VERSION_NAME}"
+          VERSION_CODE="${DEFAULT_VERSION_CODE}"
+          RELEASE_LABEL="Nuxdocker ${DEFAULT_VERSION_NAME}"
+
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            RAW_TAG="${GITHUB_REF_NAME}"
+            CLEAN_TAG="${RAW_TAG#v}"
+            VERSION_NAME="${CLEAN_TAG}"
+            RELEASE_LABEL="Nuxdocker ${VERSION_NAME}"
+
+            if [[ "${CLEAN_TAG}" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              VERSION_CODE="$((10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]}))"
+            elif [[ "${CLEAN_TAG}" =~ ^([0-9]+)\.([0-9]+)$ ]]; then
+              VERSION_NAME="${CLEAN_TAG}.0"
+              VERSION_CODE="$((10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100))"
+              RELEASE_LABEL="Nuxdocker ${VERSION_NAME}"
+            fi
+          else
+            VERSION_NAME="${DEFAULT_VERSION_NAME}-dev.${GITHUB_SHA::7}"
+            RELEASE_LABEL="Nuxdocker dev ${GITHUB_SHA::7}"
+          fi
+
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "release_label=${RELEASE_LABEL}" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Android wrapper project
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.versioning.outputs.version_name }}
+          VERSION_CODE: ${{ steps.versioning.outputs.version_code }}
+        run: |
+          set -euo pipefail
+
+          APP_DIR="android-build"
+          PKG_DIR="$APP_DIR/app/src/main/java/com/ivansslo/nuxdocker"
+          ASSET_DIR="$APP_DIR/app/src/main/assets"
+          RES_DIR="$APP_DIR/app/src/main/res"
+
+          mkdir -p "$PKG_DIR" "$ASSET_DIR" "$RES_DIR/values" "$RES_DIR/drawable"
+
+          [ -f README.md ] && cp README.md "$ASSET_DIR/README.md"
+          [ -f LICENSE ] && cp LICENSE "$ASSET_DIR/LICENSE"
+          [ -f install-nuxdocker.sh ] && cp install-nuxdocker.sh "$ASSET_DIR/install-nuxdocker.sh"
+          [ -d docs ] && cp -R docs "$ASSET_DIR/docs"
+          [ -d nuxdocker ] && cp -R nuxdocker "$ASSET_DIR/nuxdocker"
+
+          cat > "$APP_DIR/settings.gradle" <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = 'NuxdockerWrapper'
+          include ':app'
+          EOF
+
+          cat > "$APP_DIR/build.gradle" <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF
+
+          cat > "$APP_DIR/gradle.properties" <<'EOF'
+          org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          EOF
+
+          cat > "$APP_DIR/app/build.gradle" <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.ivansslo.nuxdocker'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.ivansslo.nuxdocker'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode __APP_VERSION_CODE__
+                  versionName '__APP_VERSION_NAME__'
+              }
+
+              buildTypes {
+                  debug {
+                      minifyEnabled false
+                      debuggable true
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          sed -i "s/__APP_VERSION_CODE__/${VERSION_CODE}/g" "$APP_DIR/app/build.gradle"
+          sed -i "s/__APP_VERSION_NAME__/${VERSION_NAME}/g" "$APP_DIR/app/build.gradle"
+
+          cat > "$RES_DIR/values/colors.xml" <<'EOF'
+          <resources>
+              <color name="brand_dark">#0B1320</color>
+              <color name="brand_teal">#0F766E</color>
+              <color name="brand_gold">#F59E0B</color>
+              <color name="brand_soft">#F8FAFC</color>
+          </resources>
+          EOF
+
+          cat > "$RES_DIR/values/strings.xml" <<'EOF'
+          <resources>
+              <string name="app_name">Nuxdocker</string>
+          </resources>
+          EOF
+
+          cat > "$RES_DIR/values/styles.xml" <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">@color/brand_soft</item>
+                  <item name="android:colorAccent">@color/brand_teal</item>
+                  <item name="android:statusBarColor">@color/brand_dark</item>
+                  <item name="android:navigationBarColor">@color/brand_dark</item>
+              </style>
+
+              <style name="SplashTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">@drawable/splash_background</item>
+                  <item name="android:statusBarColor">@color/brand_dark</item>
+                  <item name="android:navigationBarColor">@color/brand_dark</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > "$RES_DIR/drawable/splash_background.xml" <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient
+                  android:angle="270"
+                  android:startColor="#081018"
+                  android:centerColor="#0B1320"
+                  android:endColor="#0F766E" />
+          </shape>
+          EOF
+
+          cat > "$RES_DIR/drawable/ic_launcher_legacy.xml" <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#0B1320" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#0F766E" android:pathData="M54,10c-4,0 -8,1.8 -10.8,4.9L18.9,39.8C16.4,42.5 15,46.1 15,49.8v8.4c0,3.7 1.4,7.3 3.9,10l24.3,24.9c2.8,3.1 6.8,4.9 10.8,4.9s8,-1.8 10.8,-4.9l24.3,-24.9c2.5,-2.7 3.9,-6.3 3.9,-10v-8.4c0,-3.7 -1.4,-7.3 -3.9,-10L64.8,14.9C62,11.8 58,10 54,10z"/>
+              <path android:fillColor="#F8FAFC" android:pathData="M31,36h46c3.9,0 7,3.1 7,7v23c0,3.9 -3.1,7 -7,7H31c-3.9,0 -7,-3.1 -7,-7V43c0,-3.9 3.1,-7 7,-7z"/>
+              <path android:fillColor="#0B1320" android:pathData="M39,45h7v19h-7z"/>
+              <path android:fillColor="#0B1320" android:pathData="M51,45l11,14V45h7v19h-6l-12,-15v15h-7V45z"/>
+              <path android:fillColor="#F59E0B" android:pathData="M28,55h8v6h-8z"/>
+              <path android:fillColor="#F59E0B" android:pathData="M72,55h8v6h-8z"/>
+          </vector>
+          EOF
+
+          cat > "$APP_DIR/app/src/main/AndroidManifest.xml" <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <queries>
+                  <package android:name="com.termux" />
+              </queries>
+              <application
+                  android:allowBackup="false"
+                  android:icon="@drawable/ic_launcher_legacy"
+                  android:roundIcon="@drawable/ic_launcher_legacy"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:theme="@style/AppTheme">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="false" />
+                  <activity
+                      android:name=".SplashActivity"
+                      android:exported="true"
+                      android:theme="@style/SplashTheme">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > "$PKG_DIR/SplashActivity.java" <<'EOF'
+          package com.ivansslo.nuxdocker;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.Gravity;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.TextView;
+
+          public class SplashActivity extends Activity {
+              private static final String SUPPORTED = "CPH1823";
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setGravity(Gravity.CENTER);
+                  root.setPadding(dp(28), dp(28), dp(28), dp(28));
+                  root.setBackground(makeBackground());
+
+                  LinearLayout logoCard = new LinearLayout(this);
+                  logoCard.setOrientation(LinearLayout.VERTICAL);
+                  logoCard.setGravity(Gravity.CENTER);
+                  logoCard.setPadding(dp(26), dp(26), dp(26), dp(26));
+                  logoCard.setBackground(makeCard());
+
+                  TextView logo = new TextView(this);
+                  logo.setText("N");
+                  logo.setTextSize(42);
+                  logo.setTextColor(Color.rgb(11, 19, 32));
+                  logo.setTypeface(Typeface.DEFAULT_BOLD);
+                  logoCard.addView(logo);
+
+                  TextView title = text("Nuxdocker", 28, true, Color.WHITE, Gravity.CENTER);
+                  TextView subtitle = text("Premium wrapper for Termux + udocker", 15, false, Color.rgb(226, 232, 240), Gravity.CENTER);
+                  subtitle.setPadding(0, dp(8), 0, 0);
+
+                  TextView device = text(
+                      isSupportedDevice() ? "Target device: Oppo F9 CPH1823" : "This APK is locked to Oppo F9 CPH1823",
+                      13,
+                      false,
+                      isSupportedDevice() ? Color.rgb(253, 224, 71) : Color.rgb(252, 165, 165),
+                      Gravity.CENTER
+                  );
+                  device.setPadding(0, dp(16), 0, dp(16));
+
+                  TextView owner = text("Owner / License: ivansslo", 13, false, Color.rgb(226, 232, 240), Gravity.CENTER);
+                  owner.setPadding(0, 0, 0, dp(18));
+
+                  ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleLarge);
+                  progress.getIndeterminateDrawable().setTint(Color.rgb(245, 158, 11));
+
+                  root.addView(logoCard, new LinearLayout.LayoutParams(dp(128), dp(128)));
+                  root.addView(title);
+                  root.addView(subtitle);
+                  root.addView(device);
+                  root.addView(owner);
+                  root.addView(progress);
+
+                  setContentView(root);
+
+                  new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                      startActivity(new Intent(SplashActivity.this, MainActivity.class));
+                      finish();
+                  }, 1100L);
+              }
+
+              private boolean isSupportedDevice() {
+                  String fp = String.valueOf(Build.MODEL) + " " + Build.DEVICE + " " + Build.PRODUCT;
+                  return fp.contains(SUPPORTED);
+              }
+
+              private GradientDrawable makeBackground() {
+                  return new GradientDrawable(
+                      GradientDrawable.Orientation.TOP_BOTTOM,
+                      new int[] { Color.rgb(8, 16, 24), Color.rgb(11, 19, 32), Color.rgb(15, 118, 110) }
+                  );
+              }
+
+              private GradientDrawable makeCard() {
+                  GradientDrawable shape = new GradientDrawable();
+                  shape.setColor(Color.rgb(248, 250, 252));
+                  shape.setCornerRadius(dp(28));
+                  return shape;
+              }
+
+              private TextView text(String value, int sp, boolean bold, int color, int gravity) {
+                  TextView tv = new TextView(this);
+                  tv.setText(value);
+                  tv.setTextSize(sp);
+                  tv.setTextColor(color);
+                  tv.setGravity(gravity);
+                  if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
+                  return tv;
+              }
+
+              private int dp(int value) {
+                  return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+              }
+          }
+          EOF
+
+          cat > "$PKG_DIR/MainActivity.java" <<'EOF'
+          package com.ivansslo.nuxdocker;
+
+          import android.app.Activity;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.Button;
+          import android.widget.LinearLayout;
+          import android.widget.ScrollView;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.nio.charset.StandardCharsets;
+
+          public class MainActivity extends Activity {
+              private static final String INSTALL_COMMAND = "bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/nuxdocker/main/install-nuxdocker.sh)";
+              private static final String SUPPORTED = "CPH1823";
+              private LinearLayout root;
+              private boolean supported;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  supported = isSupportedDevice();
+
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.setFillViewport(true);
+                  root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setPadding(dp(18), dp(18), dp(18), dp(26));
+                  root.setBackgroundColor(Color.rgb(248, 250, 252));
+                  scroll.addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                  buildUi();
+                  setContentView(scroll);
+              }
+
+              private void buildUi() {
+                  addHeroCard();
+                  addDeviceCard();
+                  addCommandCard();
+                  addActionButtons();
+                  addSectionCard("Included Linux menu",
+                      "• Alpine Linux\n" +
+                      "• Debian 12\n" +
+                      "• Ubuntu 22.04\n" +
+                      "• NetHunter userspace (Kali Rolling)\n" +
+                      "• Parrot Security\n\n" +
+                      "VNC menu: Alpine, Debian, NetHunter, Parrot\n" +
+                      "Every Linux target is prepared for Tailscale userspace.");
+                  addSectionCard("SSH quick examples",
+                      "Container local:\n" +
+                      "ssh root@127.0.0.1 -p 2221\n" +
+                      "ssh root@127.0.0.1 -p 2224\n\n" +
+                      "Host Termux:\n" +
+                      "ssh <username-termux>@<ip-android> -p 8022\n\n" +
+                      "Full examples are available from the copy button above.");
+                  addSectionCard("APK details",
+                      "Branding: Nuxdocker\n" +
+                      "Owner / License: ivansslo\n" +
+                      "Device lock: Oppo F9 CPH1823 only\n" +
+                      "Runtime: Termux + udocker + Tailscale userspace");
+              }
+
+              private void addHeroCard() {
+                  LinearLayout card = card();
+                  card.setBackground(heroBackground());
+
+                  TextView badge = text("NUXDOCKER", 12, true, Color.rgb(253, 224, 71));
+                  badge.setLetterSpacing(0.18f);
+                  card.addView(badge);
+
+                  TextView title = text("Premium control panel for Termux containers", 24, true, Color.WHITE);
+                  title.setPadding(0, dp(10), 0, dp(10));
+                  card.addView(title);
+
+                  TextView subtitle = text(
+                      "Optimized wrapper untuk Oppo F9 CPH1823 dengan NetHunter, Parrot, VNC, SSH examples, dan installer Termux yang ringkas.",
+                      14,
+                      false,
+                      Color.rgb(226, 232, 240)
+                  );
+                  card.addView(subtitle);
+
+                  root.addView(card, cardParams());
+              }
+
+              private void addDeviceCard() {
+                  String details = "Detected: " + safe(Build.MODEL) + " / " + safe(Build.DEVICE) + " / " + safe(Build.PRODUCT);
+                  String status = supported
+                      ? "Supported device confirmed. APK actions for install are enabled."
+                      : "Unsupported device. Install buttons are disabled because this build is locked to CPH1823.";
+
+                  LinearLayout card = card();
+                  card.setBackground(flatCard(supported ? Color.rgb(236, 253, 245) : Color.rgb(254, 242, 242)));
+
+                  TextView title = text(supported ? "Device status: Supported" : "Device status: Locked", 16, true,
+                      supported ? Color.rgb(6, 95, 70) : Color.rgb(185, 28, 28));
+                  card.addView(title);
+
+                  TextView body = text(status + "\n" + details, 13, false, Color.rgb(51, 65, 85));
+                  body.setPadding(0, dp(8), 0, 0);
+                  card.addView(body);
+
+                  root.addView(card, cardParams());
+              }
+
+              private void addCommandCard() {
+                  LinearLayout card = card();
+
+                  TextView title = text("Install command", 16, true, Color.rgb(17, 24, 39));
+                  card.addView(title);
+
+                  TextView body = text(INSTALL_COMMAND, 13, false, Color.rgb(17, 24, 39));
+                  body.setTypeface(Typeface.MONOSPACE);
+                  body.setPadding(dp(14), dp(14), dp(14), dp(14));
+                  body.setBackground(flatCard(Color.rgb(226, 232, 240)));
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT,
+                      ViewGroup.LayoutParams.WRAP_CONTENT
+                  );
+                  lp.setMargins(0, dp(10), 0, 0);
+                  card.addView(body, lp);
+
+                  root.addView(card, cardParams());
+              }
+
+              private void addActionButtons() {
+                  addActionButton("Copy install command", Color.rgb(15, 118, 110), Color.WHITE, supported, v -> copy("Install command", INSTALL_COMMAND));
+                  addActionButton("Copy install-nuxdocker.sh", Color.rgb(11, 19, 32), Color.WHITE, supported, v -> copy("install-nuxdocker.sh", readAsset("install-nuxdocker.sh")));
+                  addActionButton("Copy SSH examples", Color.rgb(245, 158, 11), Color.rgb(11, 19, 32), true, v -> copy("ssh-examples.txt", readAsset("docs/ssh-examples.txt")));
+                  addActionButton("Open Termux", Color.rgb(15, 118, 110), Color.WHITE, supported, v -> openTermux());
+                  addActionButton("Open repository", Color.rgb(226, 232, 240), Color.rgb(17, 24, 39), true, v -> openUrl("https://github.com/ivansslo/nuxdocker"));
+              }
+
+              private void addSectionCard(String titleText, String bodyText) {
+                  LinearLayout card = card();
+                  TextView title = text(titleText, 16, true, Color.rgb(17, 24, 39));
+                  TextView body = text(bodyText, 13, false, Color.rgb(71, 85, 105));
+                  body.setPadding(0, dp(10), 0, 0);
+                  body.setLineSpacing(0, 1.14f);
+                  card.addView(title);
+                  card.addView(body);
+                  root.addView(card, cardParams());
+              }
+
+              private void addActionButton(String label, int bgColor, int textColor, boolean enabled, View.OnClickListener listener) {
+                  Button button = new Button(this);
+                  button.setText(label);
+                  button.setAllCaps(false);
+                  button.setEnabled(enabled);
+                  button.setTextColor(textColor);
+                  button.setTextSize(14);
+                  button.setPadding(dp(14), dp(14), dp(14), dp(14));
+                  button.setBackground(buttonBg(bgColor, enabled));
+                  button.setAlpha(enabled ? 1f : 0.55f);
+                  button.setOnClickListener(listener);
+
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT,
+                      ViewGroup.LayoutParams.WRAP_CONTENT
+                  );
+                  lp.setMargins(0, 0, 0, dp(10));
+                  root.addView(button, lp);
+              }
+
+              private void copy(String label, String value) {
+                  ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                  cm.setPrimaryClip(ClipData.newPlainText(label, value == null ? "" : value));
+                  Toast.makeText(this, label + " copied", Toast.LENGTH_SHORT).show();
+              }
+
+              private String readAsset(String path) {
+                  try (InputStream is = getAssets().open(path);
+                       BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                      StringBuilder sb = new StringBuilder();
+                      String line;
+                      while ((line = br.readLine()) != null) sb.append(line).append('\n');
+                      return sb.toString();
+                  } catch (Exception e) {
+                      return "Asset not found: " + path + "\n" + e.getMessage();
+                  }
+              }
+
+              private void openTermux() {
+                  PackageManager pm = getPackageManager();
+                  Intent launch = pm.getLaunchIntentForPackage("com.termux");
+                  if (launch != null) {
+                      startActivity(launch);
+                  } else {
+                      openUrl("https://github.com/termux/termux-app/releases");
+                  }
+              }
+
+              private void openUrl(String url) {
+                  startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+              }
+
+              private boolean isSupportedDevice() {
+                  String fp = String.valueOf(Build.MODEL) + " " + Build.DEVICE + " " + Build.PRODUCT;
+                  return fp.contains(SUPPORTED);
+              }
+
+              private String safe(String value) {
+                  return value == null ? "unknown" : value;
+              }
+
+              private LinearLayout card() {
+                  LinearLayout card = new LinearLayout(this);
+                  card.setOrientation(LinearLayout.VERTICAL);
+                  card.setPadding(dp(16), dp(16), dp(16), dp(16));
+                  card.setBackground(flatCard(Color.WHITE));
+                  return card;
+              }
+
+              private LinearLayout.LayoutParams cardParams() {
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT,
+                      ViewGroup.LayoutParams.WRAP_CONTENT
+                  );
+                  lp.setMargins(0, 0, 0, dp(12));
+                  return lp;
+              }
+
+              private TextView text(String value, int sp, boolean bold, int color) {
+                  TextView tv = new TextView(this);
+                  tv.setText(value);
+                  tv.setTextSize(sp);
+                  tv.setTextColor(color);
+                  tv.setLineSpacing(0, 1.1f);
+                  if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
+                  return tv;
+              }
+
+              private GradientDrawable flatCard(int color) {
+                  GradientDrawable shape = new GradientDrawable();
+                  shape.setColor(color);
+                  shape.setCornerRadius(dp(20));
+                  return shape;
+              }
+
+              private GradientDrawable heroBackground() {
+                  GradientDrawable shape = new GradientDrawable(
+                      GradientDrawable.Orientation.LEFT_RIGHT,
+                      new int[] { Color.rgb(11, 19, 32), Color.rgb(15, 118, 110) }
+                  );
+                  shape.setCornerRadius(dp(24));
+                  return shape;
+              }
+
+              private GradientDrawable buttonBg(int color, boolean enabled) {
+                  GradientDrawable shape = new GradientDrawable();
+                  shape.setColor(color);
+                  shape.setCornerRadius(dp(16));
+                  if (!enabled) {
+                      shape.setColor(Color.rgb(203, 213, 225));
+                  }
+                  return shape;
+              }
+
+              private int dp(int value) {
+                  return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+              }
+          }
+          EOF
+
+      - name: Build debug APK
+        working-directory: android-build
+        run: gradle assembleDebug
+
+      - name: Prepare APK artifacts
+        id: prep
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.versioning.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          SHORT_SHA="${GITHUB_SHA::7}"
+          DEBUG_APK="android-build/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            APK_NAME="nuxdocker-v${VERSION_NAME}-debug.apk"
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+            PRERELEASE="false"
+          else
+            APK_NAME="nuxdocker-dev-${SHORT_SHA}.apk"
+            RELEASE_TAG=""
+            PRERELEASE="true"
+          fi
+
+          cp "$DEBUG_APK" "artifacts/${APK_NAME}"
+
+          echo "apk_path=artifacts/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "artifact_dir=artifacts" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "build_kind=debug" >> "$GITHUB_OUTPUT"
+
+      - name: Generate release notes
+        id: notes
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.versioning.outputs.version_name }}
+          VERSION_CODE: ${{ steps.versioning.outputs.version_code }}
+          RELEASE_LABEL: ${{ steps.versioning.outputs.release_label }}
+          BUILD_KIND: ${{ steps.prep.outputs.build_kind }}
+        run: |
+          set -euo pipefail
+          NOTES_PATH="artifacts/release-notes.md"
+
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            BUILD_CONTEXT="Tag release otomatis untuk ${GITHUB_REF_NAME}."
+          else
+            BUILD_CONTEXT="Snapshot build otomatis dari branch ${GITHUB_REF_NAME} dengan commit ${GITHUB_SHA::7}."
+          fi
+
+          {
+            echo "# ${RELEASE_LABEL}"
+            echo
+            echo "${BUILD_CONTEXT}"
+            echo
+            echo "## Version metadata"
+            echo
+            echo "- Version name: ${VERSION_NAME}"
+            echo "- Version code: ${VERSION_CODE}"
+            echo "- Build kind: ${BUILD_KIND}"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo
+          } > "$NOTES_PATH"
+
+          cat .github/release-notes.md >> "$NOTES_PATH"
+          echo "notes_path=${NOTES_PATH}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuxdocker-apk
+          path: ${{ steps.prep.outputs.artifact_dir }}
+
+      - name: Upload APK to GitHub Release when tag is pushed
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.prep.outputs.release_tag }}
+          name: ${{ steps.versioning.outputs.release_label }}
+          prerelease: ${{ steps.prep.outputs.prerelease }}
+          files: |
+            ${{ steps.prep.outputs.apk_path }}
+          body_path: ${{ steps.notes.outputs.notes_path }}
