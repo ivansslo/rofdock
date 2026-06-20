@@ -7,15 +7,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 require_supported_device
 mkdir -p "$HOME/.termux/boot"
 
-cat > "$HOME/.termux/boot/start-nuxdocker-multi" <<'EOF'
+cat > "$HOME/.termux/boot/start-rofdock-multi" <<'EOF2'
 #!/data/data/com.termux/files/usr/bin/bash
-export NUXDOCKER_HEADLESS=1
+export ROFDOCK_HEADLESS=1
+nohup env PORT=2223 bash "$HOME/.rofdock/os/ubuntu.sh" >/dev/null 2>&1 &
+nohup env PORT=2224 bash "$HOME/.rofdock/os/nethunter.sh" >/dev/null 2>&1 &
+EOF2
 
-nohup env PORT=2223 bash "$HOME/.nuxdocker/os/ubuntu.sh" >/dev/null 2>&1 &
-nohup env PORT=2224 bash "$HOME/.nuxdocker/os/nethunter.sh" >/dev/null 2>&1 &
-EOF
-
-chmod +x "$HOME/.termux/boot/start-nuxdocker-multi"
+chmod +x "$HOME/.termux/boot/start-rofdock-multi"
 
 echo -e "${GREEN}[✓] Multi Auto Start aktif.${RESET}"
 echo "Service yang akan start saat Termux:Boot berjalan:"

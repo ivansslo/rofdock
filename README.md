@@ -1,29 +1,34 @@
-# Nuxdocker
+# Rofdock
 
-[![Build APK](https://img.shields.io/github/actions/workflow/status/ivansslo/nuxdocker/build-apk.yml?branch=main&label=build%20apk)](https://github.com/ivansslo/nuxdocker/actions/workflows/build-apk.yml)
+[![Build APK](https://img.shields.io/github/actions/workflow/status/ivansslo/rofdock/build-apk.yml?branch=main&label=build%20apk)](https://github.com/ivansslo/rofdock/actions/workflows/build-apk.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0F766E.svg)](LICENSE)
 [![Device: Oppo F9 CPH1823](https://img.shields.io/badge/device-Oppo%20F9%20CPH1823-F59E0B.svg)](#device-support)
 [![Runtime](https://img.shields.io/badge/runtime-Termux%20%2B%20udocker-111827.svg)](#install)
 
-![Nuxdocker icon](branding/nuxdocker-icon.png)
+![Rofdock icon](branding/rofdock-icon.png)
 
-Nuxdocker adalah repo ringkas dan dioptimalkan untuk **Oppo F9 CPH1823** berbasis **Termux + udocker** dengan **SSH**, **Tailscale userspace**, dan dukungan **Docker** (experimental).
+**Rofdock** adalah versi premium dan lebih rapi dari project container Termux berbasis **udocker** untuk **Oppo F9 CPH1823**. Fokus utama: Linux CLI, SSH, Tailscale userspace, Docker experimental, auto-start, update mudah, dan APK wrapper.
 
-## Preview APK
+## Yang berubah
 
-![Nuxdocker APK mockup](branding/nuxdocker-apk-mockup.png)
+- Nama aplikasi/release diganti menjadi **Rofdock**.
+- **Alpine dihapus**.
+- **Semua VNC dihapus**.
+- Struktur payload dipindah ke folder `rofdock/`.
+- Installer utama menjadi `install-rofdock.sh`.
+- Workflow build diperbaiki agar otomatis membuat **tag + release** pada setiap build.
+- Update menu selalu mengambil installer terbaru dari repo.
 
-## Fitur utama (Optimized)
+## Fitur utama
 
-- Alpine Linux
-- Ubuntu 22.04 (dengan Docker + Tailscale)
-- NetHunter userspace (Kali Rolling) (dengan Docker + Tailscale)
+- Ubuntu 22.04 LTS + SSH + Tailscale + Docker experimental
+- NetHunter userspace (Kali Rolling) + SSH + Tailscale + Docker experimental
 - SSH host Termux + contoh koneksi
-- Tailscale userspace di setiap target Linux
-- Docker support di Ubuntu & NetHunter (userspace)
-- Auto start service (optimized)
-- APK wrapper khusus **CPH1823 only**
-- **Tanpa Debian, Parrot, dan semua VNC** (dihilangkan untuk optimasi)
+- Tailscale host Termux opsional
+- Auto start via Termux:Boot
+- Container manager sederhana
+- System info khusus CPH1823
+- APK wrapper Android dengan tombol copy installer dan open Termux
 
 ## Device support
 
@@ -35,33 +40,40 @@ Default hanya untuk:
 Bypass sementara untuk testing:
 
 ```bash
-export NUXDOCKER_SKIP_DEVICE_CHECK=1
+export ROFDOCK_SKIP_DEVICE_CHECK=1
 ```
 
 ## Install
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/nuxdocker/main/install-nuxdocker.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/rofdock/main/install-rofdock.sh)
+```
+
+Jika repo baru berbeda, jalankan:
+
+```bash
+export ROFDOCK_REPO_URL="https://github.com/<owner>/<repo>.git"
+export ROFDOCK_RAW_INSTALL_URL="https://raw.githubusercontent.com/<owner>/<repo>/main/install-rofdock.sh"
+bash <(curl -fsSL "$ROFDOCK_RAW_INSTALL_URL")
 ```
 
 ## Menjalankan menu
 
 ```bash
-bash ~/.nuxdocker/menu.sh
+bash ~/.rofdock/menu.sh
 ```
 
 atau:
 
 ```bash
-~/nuxdocker
+~/rofdock
 ```
 
 ## SSH quick examples
 
 ```bash
-ssh root@127.0.0.1 -p 2221   # Alpine
-ssh root@127.0.0.1 -p 2223   # Ubuntu
-ssh root@127.0.0.1 -p 2224   # NetHunter
+ssh root@127.0.0.1 -p 2223   # Ubuntu, password: ubuntu
+ssh root@127.0.0.1 -p 2224   # NetHunter/Kali, password: kali
 ```
 
 Host Termux:
@@ -70,44 +82,54 @@ Host Termux:
 ssh <username-termux>@<ip-android> -p 8022
 ```
 
-Lihat juga:
+Lihat juga `docs/ssh-examples.txt`.
 
-- `docs/ssh-examples.txt`
+## Update aplikasi
+
+Dari menu Rofdock pilih:
+
+```text
+22) Update Rofdock
+```
+
+Updater menjalankan `install-rofdock.sh` terbaru dari `ROFDOCK_RAW_INSTALL_URL`, sehingga aplikasi dapat selalu mengambil perubahan terakhir dari repo.
 
 ## APK workflow
 
-Workflow ada di:
-
-- `.github/workflows/build-apk.yml`
+Workflow ada di `.github/workflows/build-apk.yml`.
 
 Fungsinya:
 
-- build APK debug otomatis
-- auto versioning saat push tag
-- generate release notes otomatis
-- upload artifact dan GitHub Release saat tag
+- build APK debug otomatis saat push ke `main` / `master`
+- membuat tag otomatis untuk build branch, contoh `rofdock-2026.06.14-25`
+- membuat GitHub Release setiap build
+- build dari tag manual seperti `v5.0.1`
+- upload APK sebagai artifact dan release asset
 
-Contoh tag:
+Contoh release manual:
 
 ```bash
-git tag v4.2.0
-git push origin v4.2.0
+git tag v5.0.1
+git push origin v5.0.1
 ```
 
 ## Struktur project
 
 ```text
-.github/
-branding/
-docs/
-nuxdocker/
-install-nuxdocker.sh
+.github/workflows/build-apk.yml   # CI build, tag, release
+branding/                         # icon/mockup
+_docs/                            # reserved optional docs jika diperlukan
+docs/ssh-examples.txt             # contoh SSH
+rofdock/                          # payload Termux
+  auto/                           # Termux:Boot scripts
+  lib/                            # helper/menu modules
+  os/                             # Ubuntu + NetHunter launchers
+install-rofdock.sh                # installer utama
 README.md
 LICENSE
 ```
 
 ## License
 
-MIT License
-
-Copyright (c) 2026 **ivansslo**
+MIT License — Copyright (c) 2026 **ivansslo**
+# rofdock

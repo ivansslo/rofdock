@@ -1,27 +1,16 @@
-## Highlights
+## Rofdock Release Highlights
 
-- Menu Linux: **Alpine**, **Debian**, **Ubuntu**, **NetHunter**, **Parrot**
-- VNC desktop untuk **Alpine**, **Debian**, **NetHunter**, dan **Parrot**
-- Integrasi **Tailscale userspace** di setiap target Linux container
-- Setup **SSH host Termux** + contoh koneksi
-- APK wrapper khusus **Oppo F9 CPH1823**
-- Splash screen dan tampilan APK yang lebih rapi
-
-## Included in this release
-
-- Installer utama: `install-nuxdocker.sh`
-- Icon launcher Nuxdocker
-- LICENSE owner `ivansslo`
-- Workflow APK otomatis + auto versioning tag
+- Rebrand aplikasi dari Nuxdocker menjadi **Rofdock**.
+- Alpine dan seluruh modul VNC dihapus agar build lebih ringan dan fokus.
+- Menu Linux dipadatkan: **Ubuntu 22.04 LTS** dan **NetHunter userspace (Kali Rolling)**.
+- Integrasi SSH, Tailscale userspace, Docker experimental, auto-start, manager, dan update installer.
+- Installer baru: `install-rofdock.sh` dengan dukungan env override untuk repo baru.
+- GitHub Actions otomatis build APK, membuat tag, upload artifact, dan membuat GitHub Release setiap build.
 
 ## Quick install
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/nuxdocker/main/install-nuxdocker.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/rofdock/main/install-rofdock.sh)
 ```
 
-## Notes
-
-- Runtime utama: **Termux + udocker**
-- NetHunter di repo ini memakai **Kali Rolling userspace container**
-- Build GitHub Actions menghasilkan APK debug siap uji dan rilis via tag
+> Jika repo baru memakai owner/name berbeda, set `ROFDOCK_REPO_URL` dan `ROFDOCK_RAW_INSTALL_URL` sebelum menjalankan installer.
