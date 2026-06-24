@@ -29,6 +29,11 @@ while true; do
     print_item 12 "Tailscale host Termux" "Opsional"
     echo ""
 
+    echo -e "${YELLOW}${BOLD}── Container ──${RESET}"
+    print_item 15 "Install/Start Tailscale" "Di dalam container"
+    print_item 16 "SSH ke container" "Akses cepat dari menu"
+    echo ""
+
     echo -e "${YELLOW}${BOLD}── Auto Start ──${RESET}"
     print_item 13 "Multi Auto Start" "Ubuntu + NetHunter"
     print_item 14 "Auto Start specific service" "1 pilihan"
@@ -37,7 +42,7 @@ while true; do
     echo -e "${YELLOW}${BOLD}── Management ──${RESET}"
     print_item 20 "Container manager" "List / shell / remove"
     print_item 21 "System info" "CPH1823 optimized"
-    print_item 22 "Update Rofdock" "Ambil versi terbaru"
+    print_item 22 "Update Rcdocker" "Ambil versi terbaru"
     print_item 23 "About / License" "Owner ivansslo"
     print_item 00 "Exit" ""
     echo ""
@@ -51,16 +56,23 @@ while true; do
         12) bash "$SCRIPT_DIR/lib/tailscale-host.sh" ;;
         13) bash "$SCRIPT_DIR/auto/multi-autostart.sh" ;;
         14) bash "$SCRIPT_DIR/auto/specific-autostart.sh" ;;
+        15) bash "$SCRIPT_DIR/lib/container-tailscale.sh" ;;
+        16) bash "$SCRIPT_DIR/lib/container-ssh.sh" ;;
         20) bash "$SCRIPT_DIR/lib/manager.sh" ;;
         21) bash "$SCRIPT_DIR/lib/sysinfo.sh" ;;
         22) bash "$SCRIPT_DIR/lib/update.sh" ;;
         23)
             print_header
-            echo -e "${BOLD}Rofdock${RESET}"
+            echo -e "${BOLD}Rcdocker${RESET}"
             echo "Owner  : ivansslo"
             echo "Device : Oppo F9 CPH1823 only"
             echo "Repo   : $REPO_URL"
             echo "License: lihat file LICENSE"
+            echo ""
+            echo "Fitur baru v6.0.0:"
+            echo "  - Install/Start Tailscale di container"
+            echo "  - SSH ke container dari menu"
+            echo ""
             echo "Catatan: Alpine dan VNC sudah dihapus untuk build yang lebih ringan."
             pause_screen
             ;;

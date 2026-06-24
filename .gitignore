@@ -8,13 +8,27 @@ artifacts/
 # Temp files
 *.log
 *.tmp
+*.swp
+*.swo
+*~
 .DS_Store
 Thumbs.db
 
 # Editor / IDE
 .vscode/
 .idea/
+*.sublime-project
+*.sublime-workspace
 
 # Python cache
 __pycache__/
 *.pyc
+*.pyo
+*.egg-info/
+
+# Shell
+.history
+*.history
+
+# OS files
+lost+found/

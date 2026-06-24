@@ -1,4 +1,4 @@
-name: Build Rofdock APK
+name: Build Rcdocker APK
 
 on:
   workflow_dispatch:
@@ -16,9 +16,9 @@ permissions:
   contents: write
 
 env:
-  APP_NAME: Rofdock
-  APP_ID: com.ivansslo.rofdock
-  DEFAULT_VERSION_NAME: '5.0.0'
+  APP_NAME: Rcdocker
+  APP_ID: com.ivansslo.rcdocker
+  DEFAULT_VERSION_NAME: '6.0.0'
 
 jobs:
   build-apk:
@@ -60,13 +60,13 @@ jobs:
             RAW="${{ github.event.inputs.version }}"
             TAG="v${RAW#v}"
           else
-            TAG="rofdock-$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
+            TAG="rcdocker-$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
           fi
 
           VERSION_NAME="${TAG#v}"
-          VERSION_NAME="${VERSION_NAME#rofdock-}"
+          VERSION_NAME="${VERSION_NAME#rcdocker-}"
           VERSION_CODE=$((50000 + GITHUB_RUN_NUMBER))
-          RELEASE_LABEL="Rofdock ${VERSION_NAME}"
+          RELEASE_LABEL="Rcdocker ${VERSION_NAME}"
 
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
@@ -85,7 +85,7 @@ jobs:
           if git rev-parse "$TAG" >/dev/null 2>&1; then
             echo "Tag $TAG already exists."
           else
-            git tag -a "$TAG" -m "Rofdock release $TAG" "$GITHUB_SHA"
+            git tag -a "$TAG" -m "Rcdocker release $TAG" "$GITHUB_SHA"
             git push origin "$TAG"
           fi
 
@@ -98,7 +98,7 @@ jobs:
           set -euo pipefail
 
           APP_DIR="android-build"
-          PKG_DIR="$APP_DIR/app/src/main/java/com/ivansslo/rofdock"
+          PKG_DIR="$APP_DIR/app/src/main/java/com/ivansslo/rcdocker"
           ASSET_DIR="$APP_DIR/app/src/main/assets"
           RES_DIR="$APP_DIR/app/src/main/res"
 
@@ -107,9 +107,9 @@ jobs:
 
           cp README.md "$ASSET_DIR/README.md"
           cp LICENSE "$ASSET_DIR/LICENSE"
-          cp install-rofdock.sh "$ASSET_DIR/install-rofdock.sh"
+          cp install-rcdocker.sh "$ASSET_DIR/install-rcdocker.sh"
           cp -R docs "$ASSET_DIR/docs"
-          cp -R rofdock "$ASSET_DIR/rofdock"
+          cp -R rcdocker "$ASSET_DIR/rcdocker"
 
           cat > "$APP_DIR/settings.gradle" <<'EOF'
           pluginManagement {
@@ -126,7 +126,7 @@ jobs:
                   mavenCentral()
               }
           }
-          rootProject.name = 'RofdockWrapper'
+          rootProject.name = 'RcdockerWrapper'
           include ':app'
           EOF
 
@@ -148,11 +148,11 @@ jobs:
           }
 
           android {
-              namespace 'com.ivansslo.rofdock'
+              namespace 'com.ivansslo.rcdocker'
               compileSdk 35
 
               defaultConfig {
-                  applicationId 'com.ivansslo.rofdock'
+                  applicationId 'com.ivansslo.rcdocker'
                   minSdk 23
                   targetSdk 35
                   versionCode ${VERSION_CODE}
@@ -184,7 +184,7 @@ jobs:
 
           cat > "$RES_DIR/values/strings.xml" <<'EOF'
           <resources>
-              <string name="app_name">Rofdock</string>
+              <string name="app_name">Rcdocker</string>
           </resources>
           EOF
 
@@ -240,7 +240,7 @@ jobs:
           EOF
 
           cat > "$PKG_DIR/SplashActivity.java" <<'EOF'
-          package com.ivansslo.rofdock;
+          package com.ivansslo.rcdocker;
 
           import android.app.Activity;
           import android.content.Intent;
@@ -262,7 +262,7 @@ jobs:
                   root.setPadding(dp(24), dp(24), dp(24), dp(24));
                   root.setBackgroundColor(Color.rgb(7, 17, 31));
 
-                  TextView title = label("Rofdock", 34, true, Color.WHITE);
+                  TextView title = label("Rcdocker", 34, true, Color.WHITE);
                   TextView sub = label("Premium Termux container control", 14, false, Color.rgb(203, 213, 225));
                   TextView device = label("Oppo F9 CPH1823 • Ubuntu • NetHunter • SSH", 12, false, Color.rgb(251, 191, 36));
                   root.addView(title);
@@ -290,7 +290,7 @@ jobs:
           EOF
 
           cat > "$PKG_DIR/MainActivity.java" <<'EOF'
-          package com.ivansslo.rofdock;
+          package com.ivansslo.rcdocker;
 
           import android.app.Activity;
           import android.content.ClipData;
@@ -317,8 +317,8 @@ jobs:
           import java.nio.charset.StandardCharsets;
 
           public class MainActivity extends Activity {
-              private static final String INSTALL_COMMAND = "bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/rofdock/main/install-rofdock.sh)";
-              private static final String REPO_URL = "https://github.com/ivansslo/rofdock";
+              private static final String INSTALL_COMMAND = "bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/rcdocker/main/install-rcdocker.sh)";
+              private static final String REPO_URL = "https://github.com/ivansslo/rcdocker";
               private static final String SUPPORTED = "CPH1823";
               private LinearLayout root;
               private boolean supported;
@@ -341,7 +341,7 @@ jobs:
                   addCard("Device", (supported ? "Supported" : "Locked") + "\nDetected: " + safe(Build.MODEL) + " / " + safe(Build.DEVICE) + " / " + safe(Build.PRODUCT));
                   addCard("Install command", INSTALL_COMMAND);
                   addButton("Copy install command", Color.rgb(0, 191, 166), Color.WHITE, true, v -> copy("Install command", INSTALL_COMMAND));
-                  addButton("Copy install-rofdock.sh", Color.rgb(7, 17, 31), Color.WHITE, true, v -> copy("install-rofdock.sh", readAsset("install-rofdock.sh")));
+                  addButton("Copy install-rcdocker.sh", Color.rgb(7, 17, 31), Color.WHITE, true, v -> copy("install-rcdocker.sh", readAsset("install-rcdocker.sh")));
                   addButton("Copy SSH examples", Color.rgb(251, 191, 36), Color.rgb(7, 17, 31), true, v -> copy("ssh-examples.txt", readAsset("docs/ssh-examples.txt")));
                   addButton("Open Termux", Color.rgb(0, 191, 166), Color.WHITE, supported, v -> openTermux());
                   addButton("Open repository", Color.rgb(226, 232, 240), Color.rgb(17, 24, 39), true, v -> openUrl(REPO_URL));
@@ -351,7 +351,7 @@ jobs:
               private void addHero() {
                   LinearLayout card = card();
                   card.setBackground(gradient());
-                  TextView badge = text("ROFDOCK", 12, true, Color.rgb(251, 191, 36));
+                  TextView badge = text("RCDOCKER", 12, true, Color.rgb(251, 191, 36));
                   TextView title = text("Premium Termux container control", 25, true, Color.WHITE);
                   TextView body = text("Optimized for Oppo F9 CPH1823 with Ubuntu, NetHunter, SSH, Tailscale, auto-update, and clean APK wrapper.", 14, false, Color.rgb(226, 232, 240));
                   card.addView(badge); card.addView(title); card.addView(body);
@@ -424,7 +424,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          APK_NAME="rofdock-${VERSION_NAME}-debug.apk"
+          APK_NAME="rcdocker-${VERSION_NAME}-debug.apk"
           cp android-build/app/build/outputs/apk/debug/app-debug.apk "artifacts/${APK_NAME}"
           echo "apk_path=artifacts/${APK_NAME}" >> "$GITHUB_OUTPUT"
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
@@ -432,7 +432,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rofdock-apk-${{ steps.versioning.outputs.version_name }}
+          name: rcdocker-apk-${{ steps.versioning.outputs.version_name }}
           path: ${{ steps.artifact.outputs.apk_path }}
           if-no-files-found: error
 

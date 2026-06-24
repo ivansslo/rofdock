@@ -1,5 +1,5 @@
-Rofdock SSH examples
-====================
+Rcdocker SSH examples
+======================
 
 Container lokal di Android/Termux:
 
@@ -13,7 +13,7 @@ NetHunter/Kali    : kali
 
 Host Termux:
 
-1. Buka menu Rofdock.
+1. Buka menu Rcdocker.
 2. Pilih "Setup SSH host Termux".
 3. Cek IP Android: ifconfig wlan0 atau ip addr.
 4. Koneksi dari device lain:
@@ -23,4 +23,5 @@ ssh <username-termux>@<ip-android> -p 8022
 Tailscale:
 
 - Host Termux: pilih menu "Tailscale host Termux", lalu jalankan tailscale up.
-- Container: setelah container jalan, eksekusi tailscale up --ssh --accept-routes di shell container.
+- Container: setelah container jalan, pilih menu "Install/Start Tailscale" atau
+  eksekusi tailscale up --ssh --accept-routes di shell container.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 6.0.0 - Rebrand to Rcdocker
+
+- Rebrand aplikasi dari Rofdock menjadi **Rcdocker**.
+- Rename seluruh referensi, path, dan env variable dari `rofdock` ke `rcdocker`.
+- Menambahkan menu **Install/Start Tailscaled** di dalam container udocker.
+- Menambahkan menu **SSH ke container** untuk akses cepat dari Termux.
+- Memperbarui file `.gitignore` dengan pola yang lebih lengkap.
+- Menambahkan file `install-rcdocker.sh` sebagai installer utama.
+- Memperbarui workflow GitHub Actions dengan nama baru `rcdocker`.
+- Memperbarui lisensi dan informasi developer.
+
 ## 5.0.0 - Rofdock Premium Reset
 
 - Rebrand aplikasi dari Nuxdocker menjadi Rofdock.

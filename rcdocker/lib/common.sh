@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-APP_NAME="Rofdock"
-VERSION="5.0.0"
-INSTALL_DIR="${ROFDOCK_INSTALL_DIR:-$HOME/.rofdock}"
+APP_NAME="Rcdocker"
+VERSION="6.0.0"
+INSTALL_DIR="${RCDOCKER_INSTALL_DIR:-$HOME/.rcdocker}"
 SUPPORTED_MODEL="CPH1823"
-REPO_URL="${ROFDOCK_REPO_URL:-https://github.com/ivansslo/rofdock.git}"
-RAW_INSTALL_URL="${ROFDOCK_RAW_INSTALL_URL:-https://raw.githubusercontent.com/ivansslo/rofdock/main/install-rofdock.sh}"
+REPO_URL="${RCDOCKER_REPO_URL:-https://github.com/ivansslo/rcdocker.git}"
+RAW_INSTALL_URL="${RCDOCKER_RAW_INSTALL_URL:-https://raw.githubusercontent.com/ivansslo/rcdocker/main/install-rcdocker.sh}"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -25,7 +25,7 @@ get_device_summary() {
 }
 
 is_supported_device() {
-    if [ "${ROFDOCK_SKIP_DEVICE_CHECK:-0}" = "1" ]; then
+    if [ "${RCDOCKER_SKIP_DEVICE_CHECK:-0}" = "1" ]; then
         return 0
     fi
     local fingerprint
@@ -46,7 +46,7 @@ require_supported_device() {
     echo -e "${DIM}$(get_device_summary)${RESET}"
     echo ""
     echo "Override khusus testing:"
-    echo "  export ROFDOCK_SKIP_DEVICE_CHECK=1"
+    echo "  export RCDOCKER_SKIP_DEVICE_CHECK=1"
     exit 1
 }
 

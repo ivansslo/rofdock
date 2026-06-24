@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -euo pipefail
 
-APP_NAME="Rofdock"
-VERSION="5.0.0"
-INSTALL_DIR="${ROFDOCK_INSTALL_DIR:-$HOME/.rofdock}"
-REPO_URL="${ROFDOCK_REPO_URL:-https://github.com/ivansslo/rofdock.git}"
-RAW_INSTALL_URL="${ROFDOCK_RAW_INSTALL_URL:-https://raw.githubusercontent.com/ivansslo/rofdock/main/install-rofdock.sh}"
+APP_NAME="Rcdocker"
+VERSION="6.0.0"
+INSTALL_DIR="${RCDOCKER_INSTALL_DIR:-$HOME/.rcdocker}"
+REPO_URL="${RCDOCKER_REPO_URL:-https://github.com/ivansslo/rcdocker.git}"
+RAW_INSTALL_URL="${RCDOCKER_RAW_INSTALL_URL:-https://raw.githubusercontent.com/ivansslo/rcdocker/main/install-rcdocker.sh}"
 SUPPORTED_MODEL="CPH1823"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -15,14 +15,14 @@ print_header() {
     clear
     echo -e "${CYAN}${BOLD}"
     echo "╔══════════════════════════════════════════════════════════╗"
-    echo "║                      Rofdock v5.0.0                    ║"
+    echo "║                      Rcdocker v6.0.0                    ║"
     echo "║        Oppo F9 CPH1823 • Ubuntu • NetHunter • SSH      ║"
     echo "╚══════════════════════════════════════════════════════════╝"
     echo -e "${RESET}"
 }
 
 is_supported_device() {
-    if [ "${ROFDOCK_SKIP_DEVICE_CHECK:-0}" = "1" ]; then return 0; fi
+    if [ "${RCDOCKER_SKIP_DEVICE_CHECK:-0}" = "1" ]; then return 0; fi
     local fingerprint
     fingerprint="$(getprop ro.product.model 2>/dev/null || true) $(getprop ro.product.device 2>/dev/null || true) $(getprop ro.build.product 2>/dev/null || true)"
     case "$fingerprint" in *"$SUPPORTED_MODEL"*) return 0 ;; *) return 1 ;; esac
@@ -32,7 +32,7 @@ require_supported_device() {
     if is_supported_device; then return 0; fi
     echo -e "${RED}${BOLD}[x] Device tidak didukung.${RESET}"
     echo -e "${YELLOW}${APP_NAME} hanya untuk Oppo F9 ${SUPPORTED_MODEL}.${RESET}"
-    echo "Testing override: export ROFDOCK_SKIP_DEVICE_CHECK=1"
+    echo "Testing override: export RCDOCKER_SKIP_DEVICE_CHECK=1"
     exit 1
 }
 
@@ -43,7 +43,7 @@ install_deps() {
 }
 
 resolve_source_dir() {
-    if [ -d "$SCRIPT_DIR/rofdock" ]; then echo "$SCRIPT_DIR"; return 0; fi
+    if [ -d "$SCRIPT_DIR/rcdocker" ]; then echo "$SCRIPT_DIR"; return 0; fi
     local tmp_dir
     tmp_dir="$(mktemp -d)"
     echo -e "${YELLOW}[*] Cloning latest repository source...${RESET}" >&2
@@ -55,7 +55,7 @@ copy_payload() {
     local src_root="$1"
     mkdir -p "$INSTALL_DIR"
     rm -rf "$INSTALL_DIR/os" "$INSTALL_DIR/lib" "$INSTALL_DIR/auto" "$INSTALL_DIR/docs"
-    cp -R "$src_root/rofdock/"* "$INSTALL_DIR/"
+    cp -R "$src_root/rcdocker/"* "$INSTALL_DIR/"
     mkdir -p "$INSTALL_DIR/docs"
     [ -f "$src_root/README.md" ] && cp "$src_root/README.md" "$INSTALL_DIR/README.md"
     [ -f "$src_root/LICENSE" ] && cp "$src_root/LICENSE" "$INSTALL_DIR/LICENSE"
@@ -65,11 +65,11 @@ copy_payload() {
 }
 
 create_shortcut() {
-    cat > "$HOME/rofdock" <<EOF2
+    cat > "$HOME/rcdocker" <<EOF2
 #!/data/data/com.termux/files/usr/bin/bash
 bash "$INSTALL_DIR/menu.sh"
 EOF2
-    chmod +x "$HOME/rofdock"
+    chmod +x "$HOME/rcdocker"
 }
 
 finish() {
@@ -78,7 +78,7 @@ finish() {
     echo ""
     echo "Jalankan:"
     echo -e "  ${CYAN}bash $INSTALL_DIR/menu.sh${RESET}"
-    echo -e "  ${CYAN}~/rofdock${RESET}"
+    echo -e "  ${CYAN}~/rcdocker${RESET}"
     echo ""
     echo "Fitur aktif:"
     echo "  • Ubuntu 22.04 CLI + SSH + Tailscale + Docker experimental"

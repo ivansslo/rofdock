@@ -1,21 +1,21 @@
-# Rofdock
+# Rcdocker
 
-[![Build APK](https://img.shields.io/github/actions/workflow/status/ivansslo/rofdock/build-apk.yml?branch=main&label=build%20apk)](https://github.com/ivansslo/rofdock/actions/workflows/build-apk.yml)
+[![Build APK](https://img.shields.io/github/actions/workflow/status/ivansslo/rcdocker/build-apk.yml?branch=main&label=build%20apk)](https://github.com/ivansslo/rcdocker/actions/workflows/build-apk.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0F766E.svg)](LICENSE)
 [![Device: Oppo F9 CPH1823](https://img.shields.io/badge/device-Oppo%20F9%20CPH1823-F59E0B.svg)](#device-support)
 [![Runtime](https://img.shields.io/badge/runtime-Termux%20%2B%20udocker-111827.svg)](#install)
 
-![Rofdock icon](branding/rofdock-icon.png)
+![Rcdocker icon](branding/rcdocker-icon.png)
 
-**Rofdock** adalah versi premium dan lebih rapi dari project container Termux berbasis **udocker** untuk **Oppo F9 CPH1823**. Fokus utama: Linux CLI, SSH, Tailscale userspace, Docker experimental, auto-start, update mudah, dan APK wrapper.
+**Rcdocker** adalah versi premium dan lebih rapi dari project container Termux berbasis **udocker** untuk **Oppo F9 CPH1823**. Fokus utama: Linux CLI, SSH, Tailscale userspace, Docker experimental, auto-start, update mudah, dan APK wrapper.
 
 ## Yang berubah
 
-- Nama aplikasi/release diganti menjadi **Rofdock**.
+- Nama aplikasi/release diganti menjadi **Rcdocker**.
 - **Alpine dihapus**.
 - **Semua VNC dihapus**.
-- Struktur payload dipindah ke folder `rofdock/`.
-- Installer utama menjadi `install-rofdock.sh`.
+- Struktur payload dipindah ke folder `rcdocker/`.
+- Installer utama menjadi `install-rcdocker.sh`.
 - Workflow build diperbaiki agar otomatis membuat **tag + release** pada setiap build.
 - Update menu selalu mengambil installer terbaru dari repo.
 
@@ -25,6 +25,8 @@
 - NetHunter userspace (Kali Rolling) + SSH + Tailscale + Docker experimental
 - SSH host Termux + contoh koneksi
 - Tailscale host Termux opsional
+- SSH langsung ke container dari menu
+- Install/Start Tailscale di dalam container
 - Auto start via Termux:Boot
 - Container manager sederhana
 - System info khusus CPH1823
@@ -40,33 +42,33 @@ Default hanya untuk:
 Bypass sementara untuk testing:
 
 ```bash
-export ROFDOCK_SKIP_DEVICE_CHECK=1
+export RCDOCKER_SKIP_DEVICE_CHECK=1
 ```
 
 ## Install
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/rofdock/main/install-rofdock.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/ivansslo/rcdocker/main/install-rcdocker.sh)
 ```
 
 Jika repo baru berbeda, jalankan:
 
 ```bash
-export ROFDOCK_REPO_URL="https://github.com/<owner>/<repo>.git"
-export ROFDOCK_RAW_INSTALL_URL="https://raw.githubusercontent.com/<owner>/<repo>/main/install-rofdock.sh"
-bash <(curl -fsSL "$ROFDOCK_RAW_INSTALL_URL")
+export RCDOCKER_REPO_URL="https://github.com/<owner>/<repo>.git"
+export RCDOCKER_RAW_INSTALL_URL="https://raw.githubusercontent.com/<owner>/<repo>/main/install-rcdocker.sh"
+bash <(curl -fsSL "$RCDOCKER_RAW_INSTALL_URL")
 ```
 
 ## Menjalankan menu
 
 ```bash
-bash ~/.rofdock/menu.sh
+bash ~/.rcdocker/menu.sh
 ```
 
 atau:
 
 ```bash
-~/rofdock
+~/rcdocker
 ```
 
 ## SSH quick examples
@@ -84,15 +86,20 @@ ssh <username-termux>@<ip-android> -p 8022
 
 Lihat juga `docs/ssh-examples.txt`.
 
+## Menu baru di v6.0.0
+
+- **Install/Start Tailscale** di dalam container udocker (menu 15)
+- **SSH ke container** langsung dari menu (menu 16)
+
 ## Update aplikasi
 
-Dari menu Rofdock pilih:
+Dari menu Rcdocker pilih:
 
 ```text
-22) Update Rofdock
+22) Update Rcdocker
 ```
 
-Updater menjalankan `install-rofdock.sh` terbaru dari `ROFDOCK_RAW_INSTALL_URL`, sehingga aplikasi dapat selalu mengambil perubahan terakhir dari repo.
+Updater menjalankan `install-rcdocker.sh` terbaru dari `RCDOCKER_RAW_INSTALL_URL`, sehingga aplikasi dapat selalu mengambil perubahan terakhir dari repo.
 
 ## APK workflow
 
@@ -101,16 +108,16 @@ Workflow ada di `.github/workflows/build-apk.yml`.
 Fungsinya:
 
 - build APK debug otomatis saat push ke `main` / `master`
-- membuat tag otomatis untuk build branch, contoh `rofdock-2026.06.14-25`
+- membuat tag otomatis untuk build branch, contoh `rcdocker-2026.06.14-25`
 - membuat GitHub Release setiap build
-- build dari tag manual seperti `v5.0.1`
+- build dari tag manual seperti `v6.0.1`
 - upload APK sebagai artifact dan release asset
 
 Contoh release manual:
 
 ```bash
-git tag v5.0.1
-git push origin v5.0.1
+git tag v6.0.1
+git push origin v6.0.1
 ```
 
 ## Struktur project
@@ -118,13 +125,12 @@ git push origin v5.0.1
 ```text
 .github/workflows/build-apk.yml   # CI build, tag, release
 branding/                         # icon/mockup
-_docs/                            # reserved optional docs jika diperlukan
 docs/ssh-examples.txt             # contoh SSH
-rofdock/                          # payload Termux
+rcdocker/                         # payload Termux
   auto/                           # Termux:Boot scripts
   lib/                            # helper/menu modules
   os/                             # Ubuntu + NetHunter launchers
-install-rofdock.sh                # installer utama
+install-rcdocker.sh               # installer utama
 README.md
 LICENSE
 ```
@@ -132,4 +138,4 @@ LICENSE
 ## License
 
 MIT License — Copyright (c) 2026 **ivansslo**
-# rofdock
+# rcdocker
